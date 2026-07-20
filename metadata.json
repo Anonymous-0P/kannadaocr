@@ -1,0 +1,10 @@
+{
+  "name": "Handwritten Multilingual OCR System",
+  "description": "An AI-powered Handwritten OCR System optimized for Kannada & English question papers, supporting image/PDF uploads, layout preservation, and editable DOCX generation.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
