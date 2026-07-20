@@ -1,5 +1,6 @@
 import express from "express";
 import path from "path";
+import fs from "fs";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import { Document, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, HeadingLevel, Packer } from "docx";
@@ -8,7 +9,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 // Increase request size limit for multiple page base64 images
 app.use(express.json({ limit: "50mb" }));
@@ -577,17 +578,44 @@ app.post("/api/ocr/download/json", (req, res) => {
   }
 });
 
+app.use("/api", (req, res) => {
+  res.status(404).json({
+    error: "API route not found",
+    details: `${req.method} ${req.originalUrl} is not handled by this server.`,
+  });
+});
+
+app.use((error: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  console.error("Unhandled API/server error:", error);
+  res.status(error.status || 500).json({
+    error: "Server error",
+    details: error.message || "An unexpected server error occurred.",
+  });
+});
+
 // ---------------------- VITE & STATIC HANDLING ----------------------
 
 async function startServer() {
-  if (process.env.NODE_ENV !== "production") {
+  const isBuiltServer = fs.existsSync(path.join(__dirname, "index.html"));
+  const isProduction = process.env.NODE_ENV === "production" || isBuiltServer;
+
+  if (!isProduction) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), "dist");
+    const cwdDistPath = path.join(process.cwd(), "dist");
+    const currentDirPath = __dirname;
+    const distPath = fs.existsSync(path.join(cwdDistPath, "index.html"))
+      ? cwdDistPath
+      : currentDirPath;
+
     app.use(express.static(distPath));
     app.get("*", (req, res) => {
       res.sendFile(path.join(distPath, "index.html"));

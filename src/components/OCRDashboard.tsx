@@ -8,6 +8,7 @@ import CameraCapture from "./CameraCapture";
 import SideBySideEditor from "./SideBySideEditor";
 import DatasetInfo from "./DatasetInfo";
 import { motion, AnimatePresence } from "motion/react";
+import { apiUrl, readJsonResponse } from "../api";
 
 interface BatchItem {
   id: string;
@@ -96,7 +97,7 @@ export default function OCRDashboard() {
     try {
       updateItemStatus(itemId, "ocr", 60);
 
-      const response = await fetch("/api/ocr/process", {
+      const response = await fetch(apiUrl("/api/ocr/process"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -107,8 +108,17 @@ export default function OCRDashboard() {
         }),
       });
 
+      const data = await readJsonResponse<{
+        success?: boolean;
+        result?: OCRPageResult;
+        isSandbox?: boolean;
+        warning?: string;
+        error?: string;
+        details?: string;
+      }>(response);
+
       if (!response.ok) {
-        const errData = await response.json();
+        const errData = data;
         const msg = errData.details
           ? `${errData.error}: ${errData.details}`
           : (errData.error || "Failed to parse document");
@@ -116,7 +126,6 @@ export default function OCRDashboard() {
       }
 
       updateItemStatus(itemId, "structuring", 90);
-      const data = await response.json();
 
       if (data.success && data.result) {
         setBatchItems((prev) =>
@@ -268,7 +277,7 @@ export default function OCRDashboard() {
   const handleDownload = async (format: "docx" | "txt" | "json", result: OCRPageResult) => {
     setDownloading(format);
     try {
-      const response = await fetch(`/api/ocr/download/${format}`, {
+      const response = await fetch(apiUrl(`/api/ocr/download/${format}`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ blocks: result.blocks }),

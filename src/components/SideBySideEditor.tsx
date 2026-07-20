@@ -5,6 +5,7 @@ import {
   HelpCircle, AlertTriangle, Languages, Grid, Percent, HelpCircle as QuestionIcon, PlusCircle, Trash2
 } from "lucide-react";
 import { motion } from "motion/react";
+import { apiUrl } from "../api";
 
 interface SideBySideEditorProps {
   page: OCRPageResult;
@@ -163,7 +164,7 @@ export default function SideBySideEditor({ page, onPageChange, onBack }: SideByS
   const handleDownload = async (format: "docx" | "txt" | "json") => {
     setDownloading(format);
     try {
-      const response = await fetch(`/api/ocr/download/${format}`, {
+      const response = await fetch(apiUrl(`/api/ocr/download/${format}`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ blocks: page.blocks }),
